@@ -108,6 +108,7 @@ jobs:
           Copy-Item "CvGameCoreDLL_Expansion2\BuildOutput\VS2013_ModWin32\CvGameCore_Expansion2.pdb" -Destination "${{ env.MOD_DIR }}"
           Copy-Item "MPModsPack.Civ5Pkg" -Destination "${{ env.MOD_DIR }}"
           Copy-Item "ui_check.bat" -Destination "${{ env.MOD_DIR }}"
+          Copy-Item "tools\mp-diag\README.md" -Destination "${{ env.MOD_DIR }}\README_MP_DIAG.md"
           7z a -tzip "${{ env.MOD_ZIP }}.zip" "${{ env.MOD_DIR }}"
 
       - name: Upload build artifact
