@@ -143,6 +143,28 @@ HWND s_hGameWindow = NULL;
 DWORD s_dwBusySince = 0;
 DWORD s_dwBusyReported = 0;
 DWORD s_dwLastHeartbeat = 0;
+
+// The PCH trims windows.h (no user32 API), so the window functions are looked up at runtime.
+typedef HWND (WINAPI *GetForegroundWindowFn)();
+typedef DWORD (WINAPI *GetWindowThreadProcessIdFn)(HWND, LPDWORD);
+typedef BOOL (WINAPI *IsIconicFn)(HWND);
+bool s_bUser32Loaded = false;
+GetForegroundWindowFn s_pfnGetForegroundWindow = NULL;
+GetWindowThreadProcessIdFn s_pfnGetWindowThreadProcessId = NULL;
+IsIconicFn s_pfnIsIconic = NULL;
+
+void loadUser32()
+{
+	s_bUser32Loaded = true;
+	HMODULE hUser = GetModuleHandleA("user32.dll");
+	if(hUser == NULL)
+	{
+		return;
+	}
+	s_pfnGetForegroundWindow = (GetForegroundWindowFn)GetProcAddress(hUser, "GetForegroundWindow");
+	s_pfnGetWindowThreadProcessId = (GetWindowThreadProcessIdFn)GetProcAddress(hUser, "GetWindowThreadProcessId");
+	s_pfnIsIconic = (IsIconicFn)GetProcAddress(hUser, "IsIconic");
+}
 }
 
 //	-------------------------------------------------------------------------------------------------
@@ -197,11 +219,15 @@ void MPDiagFrameTick()
 	s_dwLastFrameTime = dwNow;
 
 	// Focus / minimize, to match Alt+Tab against the other log lines
-	HWND hForeground = GetForegroundWindow();
-	DWORD dwForegroundPid = 0;
-	if(hForeground != NULL)
+	if(!s_bUser32Loaded)
 	{
-		GetWindowThreadProcessId(hForeground, &dwForegroundPid);
+		loadUser32();
+	}
+	HWND hForeground = (s_pfnGetForegroundWindow != NULL) ? s_pfnGetForegroundWindow() : NULL;
+	DWORD dwForegroundPid = 0;
+	if(hForeground != NULL && s_pfnGetWindowThreadProcessId != NULL)
+	{
+		s_pfnGetWindowThreadProcessId(hForeground, &dwForegroundPid);
 	}
 	int iFocus = (dwForegroundPid == GetCurrentProcessId()) ? 1 : 0;
 	if(iFocus == 1)
@@ -213,9 +239,9 @@ void MPDiagFrameTick()
 		MPDiagLog("FOCUS %s", iFocus ? "in" : "out");
 		s_iLastFocus = iFocus;
 	}
-	if(s_hGameWindow != NULL)
+	if(s_hGameWindow != NULL && s_pfnIsIconic != NULL)
 	{
-		int iMinimized = IsIconic(s_hGameWindow) ? 1 : 0;
+		int iMinimized = s_pfnIsIconic(s_hGameWindow) ? 1 : 0;
 		if(iMinimized != s_iLastMinimized)
 		{
 			MPDiagLog("WINDOW %s", iMinimized ? "minimized" : "restored");
