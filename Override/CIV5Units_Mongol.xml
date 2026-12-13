@@ -127999,6 +127999,16 @@ The ship has weather'd every rack; the prize we sought is won."
 				[COLOR_GREEN]UI_CHECK.BAT[ENDCOLOR] WAS NOT LAUNCHED
 			</Text>
 		</Row>
+		<Row Tag="TXT_KEY_MPFORK_ORDER_NOT_SENT">
+			<Text>
+				Turn is syncing: the order was not sent. Repeat it in a second.
+			</Text>
+		</Row>
+		<Row Tag="TXT_KEY_MPFORK_LOG_MARK">
+			<Text>
+				Mark written to MP_DIAG.log
+			</Text>
+		</Row>
 		<Row Tag="TXT_KEY_UI_CHECK_BAT_TT"> 
 			<Text>
 				Run [COLOR_GREEN]ui_check.bat[ENDCOLOR] which is in the root folder of the mod. Make sure the mod is named [COLOR_CYAN]TM Netcode Fork {TXT_KEY_PATCH_VERSION}[ENDCOLOR] and if you are using Enhanced User Interface then EUI folder is named [COLOR_CYAN]UI_bc1[ENDCOLOR].
@@ -134586,6 +134596,16 @@ The ship has weather'd every rack; the prize we sought is won."
 				Бомбардировщик "Стелс" является улучшенной версией обычного бомбардировщика: у него увеличены обзор и дальнобойность, а также усилена способность уклоняться от вражеских истребителей и зенитных орудий. Имейте в виду, что бомбардировщики "Стелс" не могут перемещаться на авианосцах. Подробнее о нем рассказано в правилах по авиации.
 			</Text>
 		</Replace>
+		<Row Tag="TXT_KEY_MPFORK_ORDER_NOT_SENT">
+			<Text>
+				Ход синхронизируется: приказ не отправлен. Повторите через секунду.
+			</Text>
+		</Row>
+		<Row Tag="TXT_KEY_MPFORK_LOG_MARK">
+			<Text>
+				Отметка записана в MP_DIAG.log
+			</Text>
+		</Row>
 		<Row Tag="TXT_KEY_UI_CHECK_BAT_TT"> 
 			<Text>
 				Запустите [COLOR_GREEN]ui_check.bat[ENDCOLOR], который находится в корневой папке мода. Убедитесь, что папка мода называется [COLOR_CYAN]TM Netcode Fork {TXT_KEY_PATCH_VERSION}[ENDCOLOR], и если вы используете Enhanced User Interface, то EUI папка называется [COLOR_CYAN]UI_bc1[ENDCOLOR].

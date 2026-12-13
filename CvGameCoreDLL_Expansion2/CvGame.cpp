@@ -1121,6 +1121,13 @@ void CvGame::reset(HandicapTypes eHandicap, bool bConstructorCall)
 	// Uninit class
 	uninit();
 
+#if defined(GAME_ALLOW_ONLY_ONE_UNIT_MOVE_ON_TURN_LOADING) && defined(MPFORK_ORDER_LOCK_FIX)
+	// Local UI state, not saved: start every new or loaded game without a stale order lock
+	m_bMPOrderedMoveOnTurnLoading = false;
+	m_bReceivedFirstMission = false;
+	m_uiLastOrderNotSentMessage = 0;
+#endif
+
 	m_fCurrentTurnTimerPauseDelta = 0.f;
 
 	CvString strUTF8DatabasePath = gDLL->GetCacheFolderPath();
@@ -2776,6 +2783,9 @@ void CvGame::selectionListGameNetMessage(int eMessage, int iData2, int iData3, i
 					if (isMPOrderedMoveOnTurnLoading()) {
 						//SLOG("--- subsequent move order REJECTED %f %f", t1, t2);
 						MPDIAG("REJECT order eMessage=%d data2=%d x=%d y=%d: only one order allowed while turn is loading (allComplete=%d receivedFirstMission=%d orderedMove=%d)", eMessage, iData2, iData3, iData4, bAllComplete ? 1 : 0, getHasReceivedFirstMission() ? 1 : 0, isMPOrderedMoveOnTurnLoading() ? 1 : 0);
+#ifdef MPFORK_ORDER_LOCK_FIX
+						notifyOrderNotSent();
+#endif
 						//SLOG("HasReceivedTurnAllComplete %d bAllComplete %d getHasReceivedFirstMission %d", gDLL->HasReceivedTurnAllComplete(getActivePlayer()) ? 1 : 0, bAllComplete ? 1 : 0, getHasReceivedFirstMission() ? 1 : 0);
 						return;
 					}
@@ -2871,6 +2881,9 @@ void CvGame::selectedCitiesGameNetMessage(int eMessage, int iData2, int iData3, 
 							if (isMPOrderedMoveOnTurnLoading()) {
 								SLOG("--- subsequent move order REJECTED %f %f", t1, t2);
 								MPDIAG("REJECT order eMessage=%d data2=%d x=%d y=%d: only one order allowed while turn is loading (allComplete=%d receivedFirstMission=%d orderedMove=%d)", eMessage, iData2, iData3, iData4, bAllComplete ? 1 : 0, getHasReceivedFirstMission() ? 1 : 0, isMPOrderedMoveOnTurnLoading() ? 1 : 0);
+#ifdef MPFORK_ORDER_LOCK_FIX
+						notifyOrderNotSent();
+#endif
 								//SLOG("HasReceivedTurnAllComplete %d bAllComplete %d getHasReceivedFirstMission %d", gDLL->HasReceivedTurnAllComplete(getActivePlayer()) ? 1 : 0, bAllComplete ? 1 : 0, getHasReceivedFirstMission() ? 1 : 0);
 								return;
 							}
@@ -5470,6 +5483,35 @@ void CvGame::setHasReceivedFirstMission(bool bNewValue)
 	}
 	m_bReceivedFirstMission = bNewValue;
 }
+
+#ifdef MPFORK_ORDER_LOCK_FIX
+//	--------------------------------------------------------------------------------
+void CvGame::onHumanOrderReceived(PlayerTypes ePlayer)
+{
+	if(ePlayer < 0 || ePlayer >= MAX_PLAYERS)
+	{
+		return;
+	}
+	if(isGameMultiPlayer() && GET_PLAYER(ePlayer).isHuman() && !getHasReceivedFirstMission())
+	{
+		setHasReceivedFirstMission(true);
+		setMPOrderedMoveOnTurnLoading(false);
+	}
+}
+
+//	--------------------------------------------------------------------------------
+// Local message only (no network, no game state); at most one every 2 s
+void CvGame::notifyOrderNotSent()
+{
+	unsigned int uiNow = (unsigned int)timeGetTime();
+	if(m_uiLastOrderNotSentMessage != 0 && uiNow - m_uiLastOrderNotSentMessage < 2000)
+	{
+		return;
+	}
+	m_uiLastOrderNotSentMessage = uiNow;
+	GC.GetEngineUserInterface()->AddMessage(0, getActivePlayer(), true, GC.getEVENT_MESSAGE_TIME(), GetLocalizedText("TXT_KEY_MPFORK_ORDER_NOT_SENT").GetCString());
+}
+#endif
 
 
 #endif
@@ -8192,6 +8234,10 @@ void CvGame::doTurn()
 
 #ifdef GAME_ALLOW_ONLY_ONE_UNIT_MOVE_ON_TURN_LOADING
 	setHasReceivedFirstMission(false);
+#ifdef MPFORK_ORDER_LOCK_FIX
+	// An order sent while everyone had ended the turn must not lock the whole next turn
+	setMPOrderedMoveOnTurnLoading(false);
+#endif
 #endif
 
 #ifdef MIN_FAITH_NEXT_PANTHEON_UPDATES_ONCE_PER_TURN

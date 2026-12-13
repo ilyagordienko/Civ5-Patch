@@ -1682,6 +1682,9 @@
 #define SEED_LOGGING
 /// Multiplayer diagnostics log MP_DIAG.log (net messages, rejected orders, end turn blockers, citizens, per-turn state hashes), see CvMPDiag.h
 #define MP_DIAGNOSTICS
+// TM Netcode Fork: order lock (GAME_ALLOW_ONLY_ONE_UNIT_MOVE_ON_TURN_LOADING) never outlives a turn or a load,
+// is released before the unit/city/partner checks, and a dropped click is shown on screen (B4, D-007)
+#define MPFORK_ORDER_LOCK_FIX
 // custom hooks for CvDllNetMessageHandler allow players to send modded messages via existing net functions
 #define NET_MESSAGE_MODDING
 // Allows players to highlight tiles using INTERFACEMODE_PING and moving the cursor

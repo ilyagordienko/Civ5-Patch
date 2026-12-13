@@ -253,6 +253,11 @@ public:
 	void setMPOrderedMoveOnTurnLoading(bool bNewValue);
 	bool getHasReceivedFirstMission();
 	void setHasReceivedFirstMission(bool bNewValue);
+#ifdef MPFORK_ORDER_LOCK_FIX
+	/// A human's unit order (or city ranged attack) came back from the network: release the order lock
+	void onHumanOrderReceived(PlayerTypes ePlayer);
+	void notifyOrderNotSent();
+#endif
 #endif
 
 	bool isScoreDirty() const;
@@ -684,6 +689,9 @@ protected:
 #ifdef GAME_ALLOW_ONLY_ONE_UNIT_MOVE_ON_TURN_LOADING
 	bool m_bMPOrderedMoveOnTurnLoading;
 	bool m_bReceivedFirstMission;
+#ifdef MPFORK_ORDER_LOCK_FIX
+	unsigned int m_uiLastOrderNotSentMessage;
+#endif
 #endif
 
 	bool m_bScoreDirty;

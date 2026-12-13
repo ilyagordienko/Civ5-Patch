@@ -216,6 +216,13 @@ void CvDllNetMessageHandler::ResponseCityDoTask(PlayerTypes ePlayer, int iCityID
 	MPDIAG("RECV %s p=%d city=%d task=%d d1=%d d2=%d opt=%d", __FUNCTION__, (int)ePlayer, iCityID, (int)eTask, iData1, iData2, bOption ? 1 : 0);
 
 	CvPlayerAI& kPlayer = GET_PLAYER(ePlayer);
+#if defined(GAME_ALLOW_ONLY_ONE_UNIT_MOVE_ON_TURN_LOADING) && defined(MPFORK_ORDER_LOCK_FIX)
+	// Release even if the city is gone by now
+	if(eTask == TASK_RANGED_ATTACK)
+	{
+		GC.getGame().onHumanOrderReceived(ePlayer);
+	}
+#endif
 	CvCity* pkCity = kPlayer.getCity(iCityID);
 #ifdef REPLAY_EVENTS
 	std::vector<int> vArgs;
@@ -2115,6 +2122,10 @@ void CvDllNetMessageHandler::ResponseSwapUnits(PlayerTypes ePlayer, int iUnitID,
 	CvUnit::dispatchingNetMessage(true);
 
 	CvPlayerAI& kPlayer = GET_PLAYER(ePlayer);
+#if defined(GAME_ALLOW_ONLY_ONE_UNIT_MOVE_ON_TURN_LOADING) && defined(MPFORK_ORDER_LOCK_FIX)
+	// Release even if the swap partner has moved away
+	GC.getGame().onHumanOrderReceived(ePlayer);
+#endif
 	CvUnit* pkUnit = kPlayer.getUnit(iUnitID);
 #ifdef REPLAY_EVENTS
 	std::vector<int> vArgs;
