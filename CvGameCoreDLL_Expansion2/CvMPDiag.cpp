@@ -35,6 +35,114 @@ public:
 private:
 	unsigned int m_uiHash;
 };
+
+// Own log file: works without LoggingEnabled in config.ini, written straight to the OS (no CRT buffer)
+// so a game crash loses nothing.
+const DWORD MPDIAG_MAX_LOG_BYTES = 64 * 1024 * 1024;
+
+class CvMPDiagFile
+{
+public:
+	CvMPDiagFile() : m_hFile(INVALID_HANDLE_VALUE), m_bTriedOpen(false)
+	{
+		InitializeCriticalSection(&m_kLock);
+	}
+	~CvMPDiagFile()
+	{
+		if(m_hFile != INVALID_HANDLE_VALUE)
+		{
+			CloseHandle(m_hFile);
+		}
+		DeleteCriticalSection(&m_kLock);
+	}
+	void write(const char* szLine)
+	{
+		EnterCriticalSection(&m_kLock);
+		if(!m_bTriedOpen)
+		{
+			m_bTriedOpen = true;
+			open();
+		}
+		if(m_hFile != INVALID_HANDLE_VALUE)
+		{
+			DWORD dwWritten = 0;
+			WriteFile(m_hFile, szLine, (DWORD)strlen(szLine), &dwWritten, NULL);
+			WriteFile(m_hFile, "\r\n", 2, &dwWritten, NULL);
+		}
+		LeaveCriticalSection(&m_kLock);
+	}
+	const std::string& path() const
+	{
+		return m_strPath;
+	}
+private:
+	static std::string logDirectory()
+	{
+		// Documents\My Games\Sid Meier's Civilization V\Logs, as the game uses it.
+		// shell32 is loaded at runtime so the DLL needs no extra import library.
+		typedef HRESULT (WINAPI *SHGetFolderPathAFn)(HWND, int, HANDLE, DWORD, LPSTR);
+		char szDocuments[MAX_PATH] = {0};
+		HMODULE hShell = LoadLibraryA("shell32.dll");
+		if(hShell != NULL)
+		{
+			SHGetFolderPathAFn pfn = (SHGetFolderPathAFn)GetProcAddress(hShell, "SHGetFolderPathA");
+			const int CSIDL_PERSONAL_ID = 0x0005;
+			if(pfn != NULL && SUCCEEDED(pfn(NULL, CSIDL_PERSONAL_ID, NULL, 0, szDocuments)))
+			{
+				std::string strDir = szDocuments;
+				strDir += "\\My Games\\Sid Meier's Civilization V\\Logs";
+				DWORD dwAttr = GetFileAttributesA(strDir.c_str());
+				if(dwAttr != INVALID_FILE_ATTRIBUTES && (dwAttr & FILE_ATTRIBUTE_DIRECTORY))
+				{
+					FreeLibrary(hShell);
+					return strDir;
+				}
+			}
+			FreeLibrary(hShell);
+		}
+		char szTemp[MAX_PATH] = {0};
+		GetTempPathA(MAX_PATH, szTemp);
+		return std::string(szTemp);
+	}
+	void open()
+	{
+		std::string strDir = logDirectory();
+		if(!strDir.empty() && strDir[strDir.size() - 1] != '\\')
+		{
+			strDir += "\\";
+		}
+		m_strPath = strDir + "MP_DIAG.log";
+
+		WIN32_FILE_ATTRIBUTE_DATA kData;
+		if(GetFileAttributesExA(m_strPath.c_str(), GetFileExInfoStandard, &kData) &&
+		        (kData.nFileSizeHigh != 0 || kData.nFileSizeLow > MPDIAG_MAX_LOG_BYTES))
+		{
+			std::string strOld = strDir + "MP_DIAG.old.log";
+			MoveFileExA(m_strPath.c_str(), strOld.c_str(), MOVEFILE_REPLACE_EXISTING);
+		}
+
+		// Append: a crash followed by a restart must not wipe the previous session
+		m_hFile = CreateFileA(m_strPath.c_str(), FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL,
+		                      OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+	}
+
+	HANDLE m_hFile;
+	bool m_bTriedOpen;
+	std::string m_strPath;
+	CRITICAL_SECTION m_kLock;
+};
+
+CvMPDiagFile s_kMPDiagFile;
+bool s_bMPDiagSessionLogged = false;
+
+// Frame monitor state (main thread only)
+DWORD s_dwLastFrameTime = 0;
+int s_iLastFocus = -1;
+int s_iLastMinimized = -1;
+HWND s_hGameWindow = NULL;
+DWORD s_dwBusySince = 0;
+DWORD s_dwBusyReported = 0;
+DWORD s_dwLastHeartbeat = 0;
 }
 
 //	-------------------------------------------------------------------------------------------------
@@ -63,7 +171,104 @@ void MPDiagLog(const char* szFormat, ...)
 	                 st.wHour, st.wMinute, st.wSecond, st.wMilliseconds,
 	                 (unsigned int)timeGetTime(), iTurn, iActivePlayer, strMsg.c_str());
 
-	LOGFILEMGR.GetLog("MP_DIAG.log", FILogFile::kDontTimeStamp)->Msg(strLine.c_str());
+	if(!s_bMPDiagSessionLogged)
+	{
+		s_bMPDiagSessionLogged = true;
+		CvString strHeader;
+		CvString::format(strHeader, "========== SESSION pid=%u date=%04d-%02d-%02d (times are UTC) ==========",
+		                 (unsigned int)GetCurrentProcessId(), st.wYear, st.wMonth, st.wDay);
+		s_kMPDiagFile.write(strHeader.c_str());
+	}
+	s_kMPDiagFile.write(strLine.c_str());
+}
+
+//	-------------------------------------------------------------------------------------------------
+void MPDiagFrameTick()
+{
+	DWORD dwNow = timeGetTime();
+	if(s_dwLastFrameTime != 0)
+	{
+		DWORD dwGap = dwNow - s_dwLastFrameTime;
+		if(dwGap >= 1000)
+		{
+			MPDiagLog("STALL no game update for %u ms", (unsigned int)dwGap);
+		}
+	}
+	s_dwLastFrameTime = dwNow;
+
+	// Focus / minimize, to match Alt+Tab against the other log lines
+	HWND hForeground = GetForegroundWindow();
+	DWORD dwForegroundPid = 0;
+	if(hForeground != NULL)
+	{
+		GetWindowThreadProcessId(hForeground, &dwForegroundPid);
+	}
+	int iFocus = (dwForegroundPid == GetCurrentProcessId()) ? 1 : 0;
+	if(iFocus == 1)
+	{
+		s_hGameWindow = hForeground;
+	}
+	if(iFocus != s_iLastFocus)
+	{
+		MPDiagLog("FOCUS %s", iFocus ? "in" : "out");
+		s_iLastFocus = iFocus;
+	}
+	if(s_hGameWindow != NULL)
+	{
+		int iMinimized = IsIconic(s_hGameWindow) ? 1 : 0;
+		if(iMinimized != s_iLastMinimized)
+		{
+			MPDiagLog("WINDOW %s", iMinimized ? "minimized" : "restored");
+			s_iLastMinimized = iMinimized;
+		}
+	}
+
+	// Long "busy processing network messages" periods: the UI ignores the end turn button meanwhile
+	bool bBusy = gDLL->IsProcessingGameCoreMessages();
+	if(bBusy && s_dwBusySince == 0)
+	{
+		s_dwBusySince = dwNow;
+		s_dwBusyReported = dwNow;
+	}
+	else if(bBusy && dwNow - s_dwBusyReported >= 5000)
+	{
+		MPDiagLog("BUSY processing messages for %u ms (ongoing)", (unsigned int)(dwNow - s_dwBusySince));
+		s_dwBusyReported = dwNow;
+	}
+	else if(!bBusy && s_dwBusySince != 0)
+	{
+		if(dwNow - s_dwBusySince >= 300)
+		{
+			MPDiagLog("BUSY processing messages took %u ms", (unsigned int)(dwNow - s_dwBusySince));
+		}
+		s_dwBusySince = 0;
+	}
+
+	// Heartbeat: who has ended the turn, the order lock, every 10 s in multiplayer
+	CvGame* pGame = GC.getGamePointer();
+	if(pGame != NULL && pGame->isGameMultiPlayer() && dwNow - s_dwLastHeartbeat >= 10000)
+	{
+		s_dwLastHeartbeat = dwNow;
+		CvString strDone;
+		for(int i = 0; i < MAX_MAJOR_CIVS; i++)
+		{
+			CvPlayer& kPlayer = GET_PLAYER((PlayerTypes)i);
+			if(kPlayer.isAlive() && kPlayer.isHuman())
+			{
+				CvString strOne;
+				CvString::format(strOne, " p%d:%s%s", i, kPlayer.isTurnActive() ? "A" : "-",
+				                 gDLL->HasReceivedTurnComplete((PlayerTypes)i) ? "E" : "-");
+				strDone += strOne;
+			}
+		}
+#ifdef GAME_ALLOW_ONLY_ONE_UNIT_MOVE_ON_TURN_LOADING
+		MPDiagLog("HEARTBEAT humans(A=turn active,E=ended)%s lock=%d firstMission=%d busy=%d",
+		          strDone.c_str(), pGame->isMPOrderedMoveOnTurnLoading() ? 1 : 0,
+		          pGame->getHasReceivedFirstMission() ? 1 : 0, bBusy ? 1 : 0);
+#else
+		MPDiagLog("HEARTBEAT humans(A=turn active,E=ended)%s busy=%d", strDone.c_str(), bBusy ? 1 : 0);
+#endif
+	}
 }
 
 //	-------------------------------------------------------------------------------------------------
