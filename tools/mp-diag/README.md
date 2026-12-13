@@ -3,7 +3,10 @@
 Нужно, чтобы понять, почему зависают кнопки, жители и Alt+Tab. Скрипт ничего не меняет в игре, кроме включения логов в `config.ini` (копия старого файла сохраняется).
 
 ## Каждому игроку перед партией
-1. Поставить диагностическую сборку мода (в ней DLL пишет `MP_DIAG.log`).
+1. Поставить диагностическую сборку мода (в ней DLL пишет `MP_DIAG.log`):
+   - удалить папку `Tournament Mod V12.3a` из `...\Sid Meier's Civilization V\Assets\DLC` и не запускать Tournament Mod Updater;
+   - распаковать `TM_Netcode_Fork_V12.3a.zip` в ту же папку `Assets\DLC` (получится папка `TM Netcode Fork V12.3a`);
+   - запустить `ui_check.bat` внутри неё.
 2. **До запуска игры** двойным кликом запустить `run-diagnostics.bat`.
    - Можно добавить IP других игроков в VPN (ZeroTier / Tailscale / Radmin), чтобы мерить пинг:
      `run-diagnostics.bat -Peers 10.0.0.2,10.0.0.3`
