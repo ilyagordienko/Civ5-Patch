@@ -128001,7 +128001,7 @@ The ship has weather'd every rack; the prize we sought is won."
 		</Row>
 		<Row Tag="TXT_KEY_UI_CHECK_BAT_TT"> 
 			<Text>
-				Run [COLOR_GREEN]ui_check.bat[ENDCOLOR] which is in the root folder of the mod. Make sure the mod is named [COLOR_CYAN]Tournament Mod {TXT_KEY_PATCH_VERSION}[ENDCOLOR] and if you are using Enhanced User Interface then EUI folder is named [COLOR_CYAN]UI_bc1[ENDCOLOR].
+				Run [COLOR_GREEN]ui_check.bat[ENDCOLOR] which is in the root folder of the mod. Make sure the mod is named [COLOR_CYAN]TM Netcode Fork {TXT_KEY_PATCH_VERSION}[ENDCOLOR] and if you are using Enhanced User Interface then EUI folder is named [COLOR_CYAN]UI_bc1[ENDCOLOR].
 			</Text>
 		</Row>
 		<Replace Tag="TXT_KEY_BUILDING_SKI_RESORT_DESC"> 
@@ -134588,7 +134588,7 @@ The ship has weather'd every rack; the prize we sought is won."
 		</Replace>
 		<Row Tag="TXT_KEY_UI_CHECK_BAT_TT"> 
 			<Text>
-				Запустите [COLOR_GREEN]ui_check.bat[ENDCOLOR], который находится в корневой папке мода. Убедитесь, что папка мода называется [COLOR_CYAN]Tournament Mod {TXT_KEY_PATCH_VERSION}[ENDCOLOR], и если вы используете Enhanced User Interface, то EUI папка называется [COLOR_CYAN]UI_bc1[ENDCOLOR].
+				Запустите [COLOR_GREEN]ui_check.bat[ENDCOLOR], который находится в корневой папке мода. Убедитесь, что папка мода называется [COLOR_CYAN]TM Netcode Fork {TXT_KEY_PATCH_VERSION}[ENDCOLOR], и если вы используете Enhanced User Interface, то EUI папка называется [COLOR_CYAN]UI_bc1[ENDCOLOR].
 			</Text>
 		</Row>
 		<Replace Tag="TXT_KEY_BELIEF_ONE_WITH_NATURE"> 

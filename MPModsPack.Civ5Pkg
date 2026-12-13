@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Civ5Package>
-  <GUID>{b5932ae4-0f4f-498f-9333-e2d31b20e095}</GUID>
+  <GUID>{b88a3b14-34ef-4208-9931-c36105ae4ddc}</GUID>
 	<SteamApp>235580</SteamApp>
   <Version>1</Version>
   <Priority>300</Priority>
@@ -9,7 +9,7 @@
 	<Tag>Version</Tag>
   </PTags>
   <Name>
-	<Value language="en_US">MP ModsPack</Value>
+	<Value language="en_US">MP ModsPack (TM Netcode Fork)</Value>
   </Name>
   <Description>
 	<Value language="en_US">Multiplayer Modspack</Value>
