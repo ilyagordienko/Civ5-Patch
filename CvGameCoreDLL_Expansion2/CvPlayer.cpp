@@ -20622,6 +20622,10 @@ void CvPlayer::setTurnActive(bool bNewValue, bool bDoTurn)
 	if(isTurnActive() != bNewValue)
 	{
 		m_bTurnActive = bNewValue;
+		if(isHuman())
+		{
+			MPDIAG("TURNACTIVE p=%d active=%d doTurn=%d", (int)GetID(), bNewValue ? 1 : 0, bDoTurn ? 1 : 0);
+		}
 #ifdef EMERGENCY_LOGGING
 		SLOG("GameTurn: %d setTurnActive player: %d bNewValue: %d bDoTurn: %d", GC.getGame().getGameTurn(), GetID(), bNewValue ? 1 : 0, bDoTurn ? 1 : 0);
 #endif
@@ -21005,6 +21009,10 @@ void CvPlayer::SetEndTurnBlocking(EndTurnBlockingTypes eBlockingType, int iNotif
 #ifdef EMERGENCY_LOGGING
 		SLOG("GameTurn %d ID %d ActivePlayer %d eBlockingType %d iNotificationIndex %d", GC.getGame().getGameTurn(), (int)GetID(), (int)GC.getGame().getActivePlayer(), (int)eBlockingType, iNotificationIndex)
 #endif
+		if(isHuman())
+		{
+			MPDIAG("BLOCKER p=%d %d -> %d notification=%d", (int)GetID(), (int)m_eEndTurnBlockingType, (int)eBlockingType, iNotificationIndex);
+		}
 		bFireEvent = true;
 	}
 

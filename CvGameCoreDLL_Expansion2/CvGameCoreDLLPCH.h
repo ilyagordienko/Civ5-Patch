@@ -105,6 +105,7 @@ typedef wchar_t          wchar;
 #include "Lua/CvLuaSupport.h"
 
 #include "_Defines.h"
+#include "CvMPDiag.h"
 
 #include "CvPlayerAI.h"
 #include "CvTreasury.h"

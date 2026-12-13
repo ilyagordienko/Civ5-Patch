@@ -2042,6 +2042,7 @@ Events.SerialEventEnterCityScreen.Add(OnEnterCityScreen);
 -------------------------------------------------
 -------------------------------------------------
 function PlotButtonClicked( iPlotIndex )
+	if Game.MPDiagLog then Game.MPDiagLog(string.format("CityView PlotButtonClicked plotIndex=%s turnActive=%s processingMessages=%s", tostring(iPlotIndex), tostring(Players[Game.GetActivePlayer()]:IsTurnActive()), tostring(Game.IsProcessingMessages and Game.IsProcessingMessages()))) end
 	if Players[Game.GetActivePlayer()]:IsTurnActive() then
 		if iPlotIndex > 0 then
 			local pCity = UI.GetHeadSelectedCity();

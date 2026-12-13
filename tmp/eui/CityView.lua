@@ -1342,6 +1342,7 @@ end
 -- City Hex Clicking & Mousing
 -------------------------------------------------
 local function PlotButtonClicked( plotIndex )
+	if Game.MPDiagLog then Game.MPDiagLog(string.format("CityView PlotButtonClicked plotIndex=%s turnActive=%s processingMessages=%s", tostring(plotIndex), tostring(Players[Game.GetActivePlayer()]:IsTurnActive()), tostring(Game.IsProcessingMessages and Game.IsProcessingMessages()))) end
 	local city = GetSelectedModifiableCity()
 	local plot = city and city:GetCityIndexPlot( plotIndex )
 	if plot then
@@ -1349,6 +1350,7 @@ local function PlotButtonClicked( plotIndex )
 		-- calling this with the city center (0 in the third param) causes it to reset all forced tiles
 		Network.SendDoTask( city:GetID(), TaskTypes.TASK_CHANGE_WORKING_PLOT, plotIndex, -1, false )
 		if outside then
+			if Game.MPDiagLog then Game.MPDiagLog("CityView plot of another own city -> SendUpdateCityCitizens city=" .. tostring(city:GetID())) end
 			return Network.SendUpdateCityCitizens( city:GetID() )
 		end
 	end

@@ -2773,11 +2773,13 @@ void CvGame::selectionListGameNetMessage(int eMessage, int iData2, int iData3, i
 				if (bAllComplete == getHasReceivedFirstMission()) {
 					if (isMPOrderedMoveOnTurnLoading()) {
 						//SLOG("--- subsequent move order REJECTED %f %f", t1, t2);
+						MPDIAG("REJECT order eMessage=%d data2=%d x=%d y=%d: only one order allowed while turn is loading (allComplete=%d receivedFirstMission=%d orderedMove=%d)", eMessage, iData2, iData3, iData4, bAllComplete ? 1 : 0, getHasReceivedFirstMission() ? 1 : 0, isMPOrderedMoveOnTurnLoading() ? 1 : 0);
 						//SLOG("HasReceivedTurnAllComplete %d bAllComplete %d getHasReceivedFirstMission %d", gDLL->HasReceivedTurnAllComplete(getActivePlayer()) ? 1 : 0, bAllComplete ? 1 : 0, getHasReceivedFirstMission() ? 1 : 0);
 						return;
 					}
 					else {
 						//SLOG("--- first move order");
+						MPDIAG("FIRSTORDER eMessage=%d data2=%d x=%d y=%d allComplete=%d", eMessage, iData2, iData3, iData4, bAllComplete ? 1 : 0);
 						setMPOrderedMoveOnTurnLoading(true);
 					}
 				}
@@ -2866,11 +2868,13 @@ void CvGame::selectedCitiesGameNetMessage(int eMessage, int iData2, int iData3, 
 						if (bAllComplete == getHasReceivedFirstMission()) {
 							if (isMPOrderedMoveOnTurnLoading()) {
 								SLOG("--- subsequent move order REJECTED %f %f", t1, t2);
+								MPDIAG("REJECT order eMessage=%d data2=%d x=%d y=%d: only one order allowed while turn is loading (allComplete=%d receivedFirstMission=%d orderedMove=%d)", eMessage, iData2, iData3, iData4, bAllComplete ? 1 : 0, getHasReceivedFirstMission() ? 1 : 0, isMPOrderedMoveOnTurnLoading() ? 1 : 0);
 								//SLOG("HasReceivedTurnAllComplete %d bAllComplete %d getHasReceivedFirstMission %d", gDLL->HasReceivedTurnAllComplete(getActivePlayer()) ? 1 : 0, bAllComplete ? 1 : 0, getHasReceivedFirstMission() ? 1 : 0);
 								return;
 							}
 							else {
 								SLOG("--- first move order");
+								MPDIAG("FIRSTORDER eMessage=%d data2=%d x=%d y=%d allComplete=%d", eMessage, iData2, iData3, iData4, bAllComplete ? 1 : 0);
 								setMPOrderedMoveOnTurnLoading(true);
 							}
 						}
@@ -5440,6 +5444,10 @@ bool CvGame::isMPOrderedMoveOnTurnLoading() const
 //	--------------------------------------------------------------------------------
 void CvGame::setMPOrderedMoveOnTurnLoading(bool bNewValue)
 {
+	if(m_bMPOrderedMoveOnTurnLoading != bNewValue)
+	{
+		MPDIAG("LOCK MPOrderedMoveOnTurnLoading %d -> %d", m_bMPOrderedMoveOnTurnLoading ? 1 : 0, bNewValue ? 1 : 0);
+	}
 	m_bMPOrderedMoveOnTurnLoading = bNewValue;
 }
 
@@ -5454,6 +5462,10 @@ bool CvGame::getHasReceivedFirstMission()
 //	--------------------------------------------------------------------------------
 void CvGame::setHasReceivedFirstMission(bool bNewValue)
 {
+	if(m_bReceivedFirstMission != bNewValue)
+	{
+		MPDIAG("LOCK HasReceivedFirstMission %d -> %d", m_bReceivedFirstMission ? 1 : 0, bNewValue ? 1 : 0);
+	}
 	m_bReceivedFirstMission = bNewValue;
 }
 
@@ -8053,6 +8065,7 @@ void CvGame::addGreatPersonBornName(const CvString& szName)
 //	--------------------------------------------------------------------------------
 void CvGame::doTurn()
 {
+	MPDiagLogStateHashes("doTurn-begin");
 #ifndef FINAL_RELEASE
 	char temp[256];
 	sprintf_s(temp, "Turn %i\n", getGameTurn());

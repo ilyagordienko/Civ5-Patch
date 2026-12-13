@@ -409,6 +409,9 @@ protected:
 #ifdef LUAAPI_GET_TURN_TIME_ELAPSED
 	static int lGetTurnTimeElapsed(lua_State* L);
 #endif
+#ifdef MP_DIAGNOSTICS
+	static int lMPDiagLog(lua_State* L);
+#endif
 };
 
 #endif //CVLUAGAME_H

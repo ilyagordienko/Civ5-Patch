@@ -1680,6 +1680,8 @@
 // #define EMERGENCY_LOGGING
 ///
 #define SEED_LOGGING
+/// Multiplayer diagnostics log MP_DIAG.log (net messages, rejected orders, end turn blockers, citizens, per-turn state hashes), see CvMPDiag.h
+#define MP_DIAGNOSTICS
 // custom hooks for CvDllNetMessageHandler allow players to send modded messages via existing net functions
 #define NET_MESSAGE_MODDING
 // Allows players to highlight tiles using INTERFACEMODE_PING and moving the cursor

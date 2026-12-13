@@ -11,6 +11,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     name: Build from source
@@ -36,6 +39,7 @@ jobs:
             MPModsPack.Civ5Pkg
             PATCH_VERSION.txt
             ui_check.bat
+            tools/
             CvGameCoreDLL_Expansion2/
           sparse-checkout-cone-mode: false
 
@@ -99,7 +103,17 @@ jobs:
           Copy-Item "ui_check.bat" -Destination "Tournament Mod V${{ steps.tag.outputs.tag }}"
           7z a -tzip "Tournament_Mod_V${{ steps.tag.outputs.tag }}.zip" "Tournament Mod V${{ steps.tag.outputs.tag }}\*"
 
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Tournament_Mod_V${{ steps.tag.outputs.tag }}-build${{ github.run_number }}
+          path: |
+            Tournament_Mod_V${{ steps.tag.outputs.tag }}.zip
+            tools/mp-diag/
+
       - name: Release
+        # Releases only from main; branch builds are artifacts only
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

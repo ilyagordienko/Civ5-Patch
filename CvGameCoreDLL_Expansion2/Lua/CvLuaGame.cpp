@@ -412,6 +412,9 @@ void CvLuaGame::RegisterMembers(lua_State* L)
 #ifdef LUAAPI_GET_TURN_TIME_ELAPSED
 	Method(GetTurnTimeElapsed);
 #endif
+#ifdef MP_DIAGNOSTICS
+	Method(MPDiagLog);
+#endif
 }
 //------------------------------------------------------------------------------
 
@@ -3207,5 +3210,15 @@ int CvLuaGame::lGetTurnTimeElapsed(lua_State* L)
 	lua_pushinteger(L, static_cast<int>(GC.getGame().getTimeElapsed() * 1000));
 
 	return 1;
+}
+#endif
+#ifdef MP_DIAGNOSTICS
+//------------------------------------------------------------------------------
+// void MPDiagLog(string sMessage) -- writes a line to MP_DIAG.log (UI-side diagnostics)
+int CvLuaGame::lMPDiagLog(lua_State* L)
+{
+	const char* szMessage = luaL_checkstring(L, 1);
+	MPDIAG("UI %s", szMessage);
+	return 0;
 }
 #endif

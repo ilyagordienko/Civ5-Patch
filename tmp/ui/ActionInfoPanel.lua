@@ -94,15 +94,21 @@ end
 -- End Turn Button Handler
 -------------------------------------------------
 
+local function MPDiagUI(sMessage)
+	if Game.MPDiagLog then Game.MPDiagLog(sMessage) end
+end
+
 function OnEndTurnClicked()
 
 	local player = Players[Game.GetActivePlayer()];
 	if not player:IsTurnActive() then
 		print("Player's turn not active");
+		MPDiagUI("EndTurnClicked ignored: turn not active");
 		return;
 	end
 	if Game.IsProcessingMessages() then
 		print("The game is busy processing messages");
+		MPDiagUI("EndTurnClicked ignored: game is busy processing messages");
 		return;
 	end
 	-- Have we already signaled that we are done?
@@ -116,6 +122,7 @@ function OnEndTurnClicked()
 
 	local blockingType = player:GetEndTurnBlockingType();
 	local blockingNotificationIndex = player:GetEndTurnBlockingNotificationIndex();
+	MPDiagUI(string.format("EndTurnClicked blockingType=%s notification=%s sentTurnComplete=%s", tostring(blockingType), tostring(blockingNotificationIndex), tostring(Network.HasSentNetTurnComplete())));
 	
 	if (blockingType == EndTurnBlockingTypes.ENDTURN_BLOCKING_POLICY
 		or blockingType == EndTurnBlockingTypes.ENDTURN_BLOCKING_RESEARCH
@@ -160,6 +167,7 @@ function OnEndTurnClicked()
 			Events.GameplayFX(hex.x, hex.y, -1);	
 		else
 			print("The notification system thinks units stacked or need order, but there are no such units")
+			MPDiagUI("EndTurnClicked: blocker says units need orders, but GetFirstReadyUnit() is nil");
 			print("GameTurn", Game.GetGameTurn())
 		end	
 	--elseif (blockingType == EndTurnBlockingTypes.ENDTURN_BLOCKING_UNITS) then
@@ -172,6 +180,7 @@ function OnEndTurnClicked()
 	else
 		if (not UI.CanEndTurn()) then
 			print("UI thinks that we can't end turn, but the notification system disagrees");
+			MPDiagUI(string.format("EndTurnClicked: UI.CanEndTurn() is false but no blocker; HasReadyUnit=%s HasBusyUnit=%s HasBusyMovingUnit=%s", tostring(player:HasReadyUnit()), tostring(player:HasBusyUnit()), tostring(player:HasBusyMovingUnit())));
 			print("GameTurn", Game.GetGameTurn())
 			print('active player', Game.GetActivePlayer())
 			print('blockingType', blockingType)

@@ -1523,6 +1523,7 @@ void CvCityCitizens::SetWorkingPlot(CvPlot* pPlot, bool bNewValue, bool bUseUnas
 /// Tell City to work a Plot, pulling a Citizen from the worst location we can
 void CvCityCitizens::DoAlterWorkingPlot(int iIndex)
 {
+	MPDIAG("CITIZENS before city=%d owner=%d plotIndex=%d pop=%d defaultSpec=%d forcedDefaultSpec=%d forcedPlots=%d unassigned=%d", GetCity()->GetID(), (int)GetOwner(), iIndex, GetCity()->getPopulation(), GetNumDefaultSpecialists(), GetNumForcedDefaultSpecialists(), GetNumForcedWorkingPlots(), GetNumUnassignedCitizens());
 	CvAssertMsg(iIndex >= 0, "iIndex expected to be >= 0");
 	CvAssertMsg(iIndex < NUM_CITY_PLOTS, "iIndex expected to be < NUM_CITY_PLOTS");
 
@@ -1598,6 +1599,7 @@ void CvCityCitizens::DoAlterWorkingPlot(int iIndex)
 						// Good Specialist
 						else
 						{
+							MPDIAG("CITIZENS city=%d plotIndex=%d: DoRemoveWorstCitizen failed, click ignored", GetCity()->GetID(), iIndex);
 							CvAssert(false);
 						}
 					}
@@ -1630,6 +1632,8 @@ void CvCityCitizens::DoAlterWorkingPlot(int iIndex)
 			}
 		}
 	}
+	CvPlot* pMPDiagPlot = (iIndex == CITY_HOME_PLOT) ? NULL : GetCityPlotFromIndex(iIndex);
+	MPDIAG("CITIZENS after city=%d plotIndex=%d worked=%d forced=%d canWork=%d defaultSpec=%d forcedDefaultSpec=%d forcedPlots=%d", GetCity()->GetID(), iIndex, (pMPDiagPlot && IsWorkingPlot(pMPDiagPlot)) ? 1 : 0, (pMPDiagPlot && IsForcedWorkingPlot(pMPDiagPlot)) ? 1 : 0, (pMPDiagPlot && IsCanWork(pMPDiagPlot)) ? 1 : 0, GetNumDefaultSpecialists(), GetNumForcedDefaultSpecialists(), GetNumForcedWorkingPlots());
 }
 
 
