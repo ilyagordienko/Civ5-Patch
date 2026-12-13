@@ -5,6 +5,7 @@
 #include "CvMPDiag.h"
 #include "CvCityCitizens.h"
 #include "CvTechClasses.h"
+#include "CvGameCoreUtils.h"
 
 // include this after all other headers
 #include "LintFree.h"
@@ -148,10 +149,13 @@ DWORD s_dwLastHeartbeat = 0;
 typedef HWND (WINAPI *GetForegroundWindowFn)();
 typedef DWORD (WINAPI *GetWindowThreadProcessIdFn)(HWND, LPDWORD);
 typedef BOOL (WINAPI *IsIconicFn)(HWND);
+typedef SHORT (WINAPI *GetAsyncKeyStateFn)(int);
 bool s_bUser32Loaded = false;
 GetForegroundWindowFn s_pfnGetForegroundWindow = NULL;
 GetWindowThreadProcessIdFn s_pfnGetWindowThreadProcessId = NULL;
 IsIconicFn s_pfnIsIconic = NULL;
+GetAsyncKeyStateFn s_pfnGetAsyncKeyState = NULL;
+bool s_bMarkKeyDown = false;
 
 void loadUser32()
 {
@@ -164,6 +168,7 @@ void loadUser32()
 	s_pfnGetForegroundWindow = (GetForegroundWindowFn)GetProcAddress(hUser, "GetForegroundWindow");
 	s_pfnGetWindowThreadProcessId = (GetWindowThreadProcessIdFn)GetProcAddress(hUser, "GetWindowThreadProcessId");
 	s_pfnIsIconic = (IsIconicFn)GetProcAddress(hUser, "IsIconic");
+	s_pfnGetAsyncKeyState = (GetAsyncKeyStateFn)GetProcAddress(hUser, "GetAsyncKeyState");
 }
 }
 
@@ -247,6 +252,27 @@ void MPDiagFrameTick()
 			MPDiagLog("WINDOW %s", iMinimized ? "minimized" : "restored");
 			s_iLastMinimized = iMinimized;
 		}
+	}
+
+	// Ctrl+Shift+M: the player marks "something is broken right now" in the log
+	if(iFocus == 1 && s_pfnGetAsyncKeyState != NULL)
+	{
+		const int VK_CONTROL_ID = 0x11;
+		const int VK_SHIFT_ID = 0x10;
+		bool bDown = (s_pfnGetAsyncKeyState(VK_CONTROL_ID) & 0x8000) && (s_pfnGetAsyncKeyState(VK_SHIFT_ID) & 0x8000) &&
+		             (s_pfnGetAsyncKeyState('M') & 0x8000);
+		if(bDown && !s_bMarkKeyDown)
+		{
+			MPDiagLog("MARK player pressed Ctrl+Shift+M: something is broken now");
+			s_dwLastHeartbeat = 0; // heartbeat right now, with the current state
+			CvGame* pMarkGame = GC.getGamePointer();
+			if(pMarkGame != NULL && GC.GetEngineUserInterface() != NULL)
+			{
+				GC.GetEngineUserInterface()->AddMessage(0, pMarkGame->getActivePlayer(), true, GC.getEVENT_MESSAGE_TIME(),
+				        GetLocalizedText("TXT_KEY_MPFORK_LOG_MARK").GetCString());
+			}
+		}
+		s_bMarkKeyDown = bDown;
 	}
 
 	// Long "busy processing network messages" periods: the UI ignores the end turn button meanwhile
